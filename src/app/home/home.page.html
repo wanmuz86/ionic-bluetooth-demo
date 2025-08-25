@@ -1,7 +1,7 @@
 <ion-header [translucent]="true">
   <ion-toolbar>
     <ion-title>
-      Blank
+      Bluetooth Thermometer
     </ion-title>
   </ion-toolbar>
 </ion-header>
@@ -9,12 +9,171 @@
 <ion-content [fullscreen]="true">
   <ion-header collapse="condense">
     <ion-toolbar>
-      <ion-title size="large">Blank</ion-title>
+      <ion-title size="large">Bluetooth Thermometer</ion-title>
     </ion-toolbar>
   </ion-header>
 
-  <div id="container">
-    <strong>Ready to create an app?</strong>
-    <p>Start with Ionic <a target="_blank" rel="noopener noreferrer" href="https://ionicframework.com/docs/components">UI Components</a></p>
+  <div class="container">
+    <!-- Connection Status -->
+    <ion-card>
+      <ion-card-header>
+        <ion-card-title>
+          <ion-icon name="bluetooth" [color]="isConnected ? 'success' : 'medium'"></ion-icon>
+          Connection Status
+        </ion-card-title>
+      </ion-card-header>
+      <ion-card-content>
+        <div class="status-info">
+          <p><strong>Status:</strong> 
+            <ion-badge [color]="isConnected ? 'success' : 'medium'">
+              {{ isConnected ? 'Connected' : 'Disconnected' }}
+            </ion-badge>
+          </p>
+          <p *ngIf="currentDevice">
+            <strong>Device:</strong> {{ currentDevice.name }}
+          </p>
+          <p *ngIf="currentDevice">
+            <strong>Signal Strength:</strong> {{ currentDevice.rssi }} dBm
+          </p>
+        </div>
+      </ion-card-content>
+    </ion-card>
+
+    <!-- Current Temperature Display -->
+    <ion-card *ngIf="currentTemperature" class="temperature-card">
+      <ion-card-header>
+        <ion-card-title>
+          <ion-icon name="thermometer" color="danger"></ion-icon>
+          Current Temperature
+        </ion-card-title>
+      </ion-card-header>
+      <ion-card-content>
+        <div class="temperature-display">
+          <div class="temperature-value" [ngClass]="'temp-' + getTemperatureColor(currentTemperature.temperature)">
+            {{ currentTemperature.temperature | number:'1.1-1' }}{{ currentTemperature.unit }}
+          </div>
+          <div class="temperature-time">
+            {{ currentTemperature.timestamp | date:'shortTime' }}
+          </div>
+        </div>
+      </ion-card-content>
+    </ion-card>
+
+    <!-- Control Buttons -->
+    <ion-card>
+      <ion-card-header>
+        <ion-card-title>
+          <ion-icon name="settings"></ion-icon>
+          Controls
+        </ion-card-title>
+      </ion-card-header>
+      <ion-card-content>
+        <div class="control-buttons">
+          <ion-button 
+            expand="block" 
+            color="primary" 
+            (click)="startScan()" 
+            [disabled]="isScanning || isConnected"
+            class="control-button">
+            <ion-icon name="search" slot="start"></ion-icon>
+            {{ isScanning ? 'Scanning...' : 'Scan for Devices' }}
+          </ion-button>
+
+          <ion-button 
+            expand="block" 
+            color="success" 
+            (click)="refreshTemperature()" 
+            [disabled]="!isConnected"
+            class="control-button">
+            <ion-icon name="refresh" slot="start"></ion-icon>
+            Refresh Temperature
+          </ion-button>
+
+          <ion-button 
+            expand="block" 
+            color="danger" 
+            (click)="disconnect()" 
+            [disabled]="!isConnected"
+            class="control-button">
+            <ion-icon name="close-circle" slot="start"></ion-icon>
+            Disconnect
+          </ion-button>
+        </div>
+      </ion-card-content>
+    </ion-card>
+
+    <!-- Available Devices -->
+    <ion-card *ngIf="devices.length > 0">
+      <ion-card-header>
+        <ion-card-title>
+          <ion-icon name="list"></ion-icon>
+          Available Devices ({{ devices.length }})
+        </ion-card-title>
+      </ion-card-header>
+      <ion-card-content>
+        <ion-list>
+          <ion-item *ngFor="let device of devices" button (click)="connectToDevice(device)">
+            <ion-icon name="bluetooth" slot="start" color="primary"></ion-icon>
+            <ion-label>
+              <h3>{{ device.name }}</h3>
+              <p>Signal: {{ device.rssi }} dBm</p>
+            </ion-label>
+            <ion-button 
+              slot="end" 
+              color="success" 
+              size="small"
+              [disabled]="isConnected">
+              Connect
+            </ion-button>
+          </ion-item>
+        </ion-list>
+      </ion-card-content>
+    </ion-card>
+
+    <!-- Temperature History -->
+    <ion-card *ngIf="temperatureHistory.length > 0">
+      <ion-card-header>
+        <ion-card-title>
+          <ion-icon name="time"></ion-icon>
+          Temperature History
+        </ion-card-title>
+      </ion-card-header>
+      <ion-card-content>
+        <ion-list>
+          <ion-item *ngFor="let reading of temperatureHistory">
+            <ion-icon 
+              name="thermometer" 
+              slot="start" 
+              [color]="getTemperatureColor(reading.temperature)">
+            </ion-icon>
+            <ion-label>
+              <h3>{{ reading.temperature | number:'1.1-1' }}{{ reading.unit }}</h3>
+              <p>{{ formatTimestamp(reading.timestamp) }}</p>
+            </ion-label>
+          </ion-item>
+        </ion-list>
+      </ion-card-content>
+    </ion-card>
+
+    <!-- Instructions -->
+    <ion-card>
+      <ion-card-header>
+        <ion-card-title>
+          <ion-icon name="information-circle"></ion-icon>
+          Instructions
+        </ion-card-title>
+      </ion-card-header>
+      <ion-card-content>
+        <ol>
+          <li>Make sure Bluetooth is enabled on your device</li>
+          <li>Turn on your Bluetooth thermometer</li>
+          <li>Tap "Scan for Devices" to find nearby thermometers</li>
+          <li>Tap "Connect" on the desired device</li>
+          <li>Temperature readings will appear automatically</li>
+          <li>Use "Disconnect" when finished</li>
+        </ol>
+      </ion-card-content>
+    </ion-card>
   </div>
 </ion-content>
+
